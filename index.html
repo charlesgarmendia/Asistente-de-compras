@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Charbuy - Compras Mundiales</title>
+    
+    <link rel="icon" type="image/png" href="icon-512.png">
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#FF8C00">
+
+    <script id="adsense-script" async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
+    
+    <style>
+        :root { --naranja: #FF8C00; --negro: #121212; --oro: #FFD700; --fluo: #ccff00; }
+        body { background: var(--negro); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; text-align: center; padding-bottom: 80px; overflow-x: hidden; }
+        #btn-descarga-fija { background: var(--fluo); color: #000; font-weight: 900; padding: 18px; width: 100%; border: none; position: sticky; top: 0; z-index: 10000; cursor: pointer; display: block; }
+        #gps-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 30000; display: none; flex-direction: column; align-items: center; justify-content: center; }
+        #map-container { height: 70%; width: 90%; border-radius: 15px; border: 2px solid var(--naranja); margin: 15px 0; }
+        .close-gps { background: var(--fluo); color: black; border: none; padding: 10px 20px; border-radius: 20px; font-weight: bold; cursor: pointer; margin-bottom: 10px; }
+        .logo-charbuy { width: 100px; height: 100px; background: var(--oro); border-radius: 50%; margin: 20px auto; display: flex; align-items: center; justify-content: center; border: 4px solid #fff; box-shadow: 0 0 20px var(--oro); }
+        .ads-slot { background: #0a0a0a; min-height: 120px; margin: 15px 0; border: 1px dashed #333; display: flex; align-items: center; justify-content: center; }
+        .store-nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 15px; background: #000; border-bottom: 2px solid var(--naranja); }
+        .store-btn { flex: 1; min-width: 80px; padding: 10px; border-radius: 8px; text-decoration: none; font-weight: bold; color: white; font-size: 10px; text-transform: uppercase; }
+        .amz { background: #232f3e; } .ml { background: #fff159; color: #000; } .ali { background: #ff4747; } .alix { background: #E62E04; }
+        .smart-panel { background: #1a1a1a; margin: 15px; padding: 15px; border-radius: 15px; border: 1px solid #333; }
+        .price-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+        .price-card { background: #000; padding: 10px; border-radius: 8px; border-left: 3px solid var(--fluo); font-size: 11px; text-align: left; }
+        #ai-assistant { position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; background: var(--fluo); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; cursor: pointer; z-index: 10001; }
+        #chat-window { position: fixed; bottom: 90px; right: 20px; width: 280px; height: 350px; background: #1a1a1a; border: 2px solid var(--fluo); border-radius: 15px; display: none; flex-direction: column; z-index: 10001; }
+        #maint-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 40000; display: none; flex-direction: column; align-items: center; justify-content: center; }
+        #camera-preview { width: 120px; height: 120px; border-radius: 10px; border: 2px solid var(--naranja); display: none; margin: 15px auto; object-fit: cover; }
+        .camera-btn { background: var(--naranja); color: black; padding: 12px; border-radius: 50%; cursor: pointer; font-size: 22px; }
+        .stock-dropdown { width: 100%; background: #111; color: var(--oro); border: 1px solid var(--oro); padding: 10px; border-radius: 5px; margin-top: 5px; }
+        .leaflet-routing-container { display: none; }
+    </style>
+</head>
+<body onload="initApp()">
+
+<div id="maint-overlay"><h1>🚧</h1><h3>MODO MANTENIMIENTO</h3><p>Gusano Gris optimizando...</p></div>
+
+<div id="gps-modal">
+    <button class="close-gps" onclick="toggleGPS()">CERRAR MAPA ✖</button>
+    <div id="gps-status" style="font-size:12px; color:var(--fluo);">Señal Satelital Lista</div>
+    <div id="map-container"></div>
+</div>
+
+<button id="btn-descarga-fija">⬇️ INSTALAR APP CHARBUY (OFERTAS VIP)</button>
+
+<div class="ads-slot ad-unit" id="ad-top"></div>
+
+<div style="margin: 15px;">
+    <button onclick="toggleGPS(); localizarConRuta();" style="background:var(--naranja); border:none; color:black; width:100%; padding:15px; border-radius:15px; font-weight:bold; font-size:13px; cursor:pointer; box-shadow: 0 4px 10px rgba(255,140,0,0.3);">
+        📍 TRAZAR RUTA PEATONAL AL PUNTO DE ENTREGA
+    </button>
+</div>
+
+<header>
+    <div style="position: absolute; top: 180px; left: 10px;"><button onclick="toggleOled()" style="background:none; border:1px solid var(--oro); color:var(--oro); border-radius:50%; width:30px; height:30px;">🌙</button></div>
+    <div class="logo-charbuy"><div style="font-size:24px; color:#000; font-weight:bold;">⚽📱<br>👕💻</div></div>
+    <h2 style="color: var(--naranja); margin: 0;">CHARBUY COMPRAS</h2>
+    <div id="currency-bar" style="font-size: 12px; color: var(--oro); margin-top: 5px;">Sincronizando...</div>
+</header>
+
+<div style="padding: 15px;">
+    <div style="display: flex; gap: 10px; max-width: 450px; margin: auto;">
+        <input type="text" id="search" placeholder="🔍 IA: ¿Qué buscas hoy?" style="flex:1; padding: 14px; border-radius: 30px; border: 2px solid var(--naranja); background: #1a1a1a; color: white;">
+        <label for="camera-in" class="camera-btn" onclick="contarClic('Camara')">📸</label>
+        <input type="file" id="camera-in" accept="image/*" capture="camera" style="display:none;" onchange="previewFoto(this)">
+    </div>
+    <img id="camera-preview" src="" alt="Vista previa">
+</div>
+
+<div class="smart-panel" id="price-comparer">
+    <div id="ai-status-tag" style="font-size: 9px; background: var(--fluo); color: black; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 5px; font-weight: bold;">INTELIGENCIA ARTIFICIAL ACTIVA</div>
+    <h4 style="margin:0; color:var(--fluo); font-size: 13px;">📊 COMPARADOR GLOBAL & ARBITRAJE</h4>
+    <div class="price-grid">
+        <div class="price-card" style="border-left-color: #232f3e;"><strong>AMAZON</strong><br><span id="price-amz">$0.00</span></div>
+        <div class="price-card" style="border-left-color: #ff4747;"><strong>ALIBABA</strong><br><span id="price-ali">$0.00</span></div>
+        <div class="price-card"><strong>TOTAL (VES)</strong><br><span id="price-local">0.00</span></div>
+        <div class="price-card"><strong>IMPUESTO</strong><br><span id="price-tax">7% + Gestión</span></div>
+    </div>
+</div>
+
+<div class="smart-panel">
+    <h4 style="margin:0; color:var(--oro); font-size: 13px;">📈 BOLSA & VALOR MONETARIO REAL</h4>
+    <div style="display:flex; justify-content: space-around; margin:10px 0; font-size:11px;">
+        <div>USD/VES: <span style="color:var(--fluo); font-weight:bold;" id="stat-ves">Cargando...</span></div>
+        <div>MERCADO: <span style="color:var(--fluo); font-weight:bold;">ACTIVO</span></div>
+    </div>
+    <select class="stock-dropdown" id="stock-select" onchange="actualizarBolsa(this.value)">
+        <option value="^IXIC">NASDAQ Composite</option>
+        <option value="^GSPC">S&P 500 Index</option>
+        <option value="^GDAXI">DAX PERFORMANCE-INDEX</option>
+        <option value="^N225">NIKKEI 225</option>
+    </select>
+    <div id="stock-data" style="margin-top:10px; font-weight:bold; color:var(--fluo);">Sincronizando...</div>
+</div>
+
+<nav class="store-nav">
+    <a href="#" class="store-btn amz" onclick="irATienda('Amazon')">Amazon</a>
+    <a href="#" class="store-btn ml" onclick="irATienda('MercadoLibre')">M. Libre</a>
+    <a href="#" class="store-btn ali" onclick="irATienda('Alibaba')">Alibaba</a>
+    <a href="#" class="store-btn alix" onclick="irATienda('AliExpress')">AliExpress</a>
+</nav>
+
+<div style="background:#1a1a1a; margin:15px; padding:20px; border-radius:15px; border: 2px solid var(--fluo);">
+    <p style="margin:0; font-size:14px; font-weight:bold; color:var(--fluo);">🎡 LOTERÍA CHARBUY</p>
+    <button onclick="contarClic('Loteria'); girarRuleta()" style="background:var(--fluo); border:none; padding:12px 30px; border-radius:30px; font-weight:bold; margin-top:10px; cursor:pointer;">GIRAR RULETA</button>
+</div>
+
+<div style="margin: 15px; padding: 15px; background: #000; border: 1px solid #333; border-radius: 10px;">
+    <h4 style="margin:0; color:var(--oro); font-size: 14px;">📦 RASTREADOR MUNDIAL</h4>
+    <input type="text" id="track" placeholder="N° de guía" style="width:60%; background:#111; color:white; border:1px solid #444; padding:8px;">
+    <button onclick="iniciarRastreoReal()" style="background:var(--oro); border:none; font-weight:bold; padding:8px 10px;">BUSCAR</button>
+</div>
+
+<div id="ai-assistant" onclick="toggleChat()">🤖</div>
+<div id="chat-window">
+    <div style="background:var(--fluo); color:#000; padding:10px; font-weight:bold;">Asistente Charbuy</div>
+    <div id="chat-content" style="flex:1; padding:10px; overflow-y:auto; font-size:12px;">Hola! Soy Mariana/Hodor.</div>
+</div>
+
+<script>
+    let map, routingControl;
+
+    // --- VERIFICACIÓN Y REGISTRO PWA ---
+    function registrarServiceWorker() {
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js', { scope: './' })
+                .then(reg => console.log('Charbuy: Sistema PWA Activo'))
+                .catch(err => console.error('Error Registro PWA:', err));
+        }
+    }
+
+    function initApp() {
+        registrarServiceWorker(); // Activación de PWA
+        sincronizarIDsMaster();
+        detectarUbicacionYMoneda();
+        actualizarBolsa('^IXIC');
+        registrarVisita();
+        if(localStorage.getItem('master_mantenimiento') === 'true') document.getElementById('maint-overlay').style.display = 'flex';
+    }
+
+    function toggleGPS() {
+        const modal = document.getElementById('gps-modal');
+        modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
+        if(map) setTimeout(() => { map.invalidateSize(); }, 200);
+    }
+
+    function localizarConRuta() {
+        navigator.geolocation.getCurrentPosition((pos) => {
+            const uL = pos.coords.latitude, uN = pos.coords.longitude;
+            if (!map) {
+                map = L.map('map-container').setView([uL, uN], 15);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+            }
+            if (routingControl) map.removeControl(routingControl);
+            routingControl = L.Routing.control({
+                waypoints: [L.latLng(uL, uN), L.latLng(uL + 0.003, uN + 0.003)],
+                router: L.Routing.osrmv1({ profile: 'foot' }),
+                lineOptions: { styles: [{ color: '#FF8C00', weight: 6 }] }
+            }).addTo(map);
+        });
+    }
+
+    async function actualizarBolsa(symbol) {
+        document.getElementById('stock-data').innerText = "Cargando...";
+        setTimeout(() => {
+            const mock = { "^IXIC": "18,245.30 (+1.2%)", "^GSPC": "5,120.44 (+0.5%)", "^GDAXI": "17,800.12 (-0.2%)", "^N225": "38,900.50 (+2.1%)" };
+            document.getElementById('stock-data').innerText = `${symbol}: ${mock[symbol]}`;
+        }, 800);
+    }
+
+    async function detectarUbicacionYMoneda() {
+        try {
+            const res = await fetch('https://ipapi.co/json/');
+            const data = await res.json();
+            const tasa = localStorage.getItem('master_tasa') || "45.00";
+            document.getElementById('stat-ves').innerText = tasa + " " + data.currency;
+            actualizarCalculos(100, data.currency);
+        } catch (e) { actualizarCalculos(100, "VES"); }
+    }
+
+    function actualizarCalculos(basePrice, currency) {
+        const tasa = parseFloat(localStorage.getItem('master_tasa')) || 45.00;
+        document.getElementById('price-amz').innerText = `$ ${basePrice.toFixed(2)}`;
+        document.getElementById('price-ali').innerText = `$ ${(basePrice * 0.85).toFixed(2)}`;
+        document.getElementById('price-local').innerText = `${((basePrice * 1.07) * tasa).toFixed(2)} ${currency}`;
+    }
+
+    function previewFoto(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = e => { 
+                document.getElementById('camera-preview').src = e.target.result;
+                document.getElementById('camera-preview').style.display = 'block';
+                document.getElementById('ai-status-tag').innerText = "IA: ANALIZANDO...";
+                setTimeout(() => { actualizarCalculos(Math.floor(Math.random() * 200) + 20, "VES"); }, 1500);
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function girarRuleta() { alert("🎡 Giro procesado!"); }
+
+    function sincronizarIDsMaster() {
+        const adsId = localStorage.getItem('master_adsense');
+        const tasa = localStorage.getItem('master_tasa') || "45.00";
+        document.getElementById('currency-bar').innerText = `TASA: ${tasa} VES | BOLIVAR & DOLLAR`;
+        if(adsId) {
+            document.querySelectorAll('.ad-unit').forEach(el => {
+                el.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-client="${adsId}" data-ad-format="auto"></ins>`;
+                (window.adsbygoogle = window.adsbygoogle || []).push({});
+            });
+        }
+    }
+
+    function irATienda(tienda) { alert("Abriendo " + tienda); }
+    function iniciarRastreoReal() { window.open('https://www.17track.net/es/track?nums=' + document.getElementById('track').value); }
+    function contarClic(id) { localStorage.setItem('clic_'+id, (parseInt(localStorage.getItem('clic_'+id)) || 0) + 1); }
+    function registrarVisita() { localStorage.setItem('v_totales', (parseInt(localStorage.getItem('v_totales')) || 0) + 1); }
+    function toggleOled() { document.body.style.background = document.body.style.background === 'black' ? 'var(--negro)' : 'black'; }
+    function toggleChat() { const c = document.getElementById('chat-window'); c.style.display = c.style.display === 'flex' ? 'none' : 'flex'; }
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+

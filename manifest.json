@@ -1,0 +1,25 @@
+{
+  "name": "Charbuy Compras Mundiales",
+  "short_name": "Charbuy",
+  "description": "Buscador inteligente de ofertas globales y tasas en tiempo real.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#FF8C00",
+  "orientation": "portrait",
+  "categories": ["shopping", "finance"],
+  "scope": "/",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

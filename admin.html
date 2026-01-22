@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Admin - Charbuy Elite</title>
+    <style>
+        :root { --oro: #FFD700; --naranja: #FF8C00; --fluo: #ccff00; }
+        body { background: #0a0a0a; color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; text-align: center; }
+        .login-card { background: #1a1a1a; padding: 40px; border-radius: 20px; border: 2px solid var(--oro); max-width: 300px; margin: 100px auto; }
+        input, select { width: 90%; padding: 12px; margin: 10px 0; border-radius: 10px; border: 1px solid #333; background: #000; color: white; text-align: center; }
+        button { background: var(--oro); color: black; border: none; padding: 15px 30px; border-radius: 30px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 10px; }
+        #panel { display: none; max-width: 600px; margin: auto; text-align: left; }
+        .config-section { background: #1a1a1a; padding: 20px; border-radius: 15px; margin-bottom: 20px; border-left: 5px solid var(--naranja); }
+        h2 { color: var(--oro); font-size: 18px; margin-top: 0; }
+        .stat-box { display: flex; justify-content: space-between; background: #000; padding: 10px; border-radius: 8px; margin-bottom: 5px; font-size: 14px; }
+        .stat-val { color: var(--fluo); font-weight: bold; }
+        textarea { width: 95%; height: 80px; background: #000; color: var(--fluo); border: 1px solid #333; border-radius: 10px; padding: 10px; font-family: monospace; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+    <div id="login" class="login-card">
+        <h2 style="color:white">ACCESO MAESTRO</h2>
+        <input type="password" id="pass" placeholder="PIN Maestro">
+        <button onclick="entrar()">ENTRAR AL NÚCLEO</button>
+    </div>
+
+    <div id="panel">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h1 style="color: var(--fluo); font-size: 24px;">NÚCLEO CHARBUY 2026</h1>
+            <button onclick="location.reload()" style="width: auto; padding: 5px 15px; background: #333; color: white;">CERRAR SESIÓN</button>
+        </div>
+
+        <div class="config-section">
+            <h2>📢 MONETIZACIÓN GLOBAL (ADSENSE/ADS)</h2>
+            <input type="text" id="ads_client" placeholder="pub-ID Principal">
+            <input type="text" id="slot_top" placeholder="Slot ID: Banner Superior">
+            <input type="text" id="slot_vip" placeholder="Slot ID: Espacio VIP">
+            <button onclick="guardarPublicidad()" style="background: var(--naranja);">SINCRONIZAR BLOQUES ADS</button>
+            
+            <h3 style="color:var(--oro); font-size: 14px; margin-top:15px;">📄 RESPALDO ADS.TXT</h3>
+            <textarea id="ads_txt_area" readonly></textarea>
+            <button onclick="descargarAdsTxt()" style="background: #fff; color: #000; margin-top: 10px; font-size: 12px;">⬇️ DESCARGAR ARCHIVO ADS.TXT</button>
+        </div>
+
+        <div class="config-section">
+            <h2>📈 ECONOMÍA & BOLSA (DEFAULT: VES/USD)</h2>
+            <input type="number" id="tasa_ves" step="0.01" placeholder="Tasa de cambio VES">
+            <button onclick="guardar('master_tasa', 'tasa_ves')" style="background: var(--naranja);">ACTUALIZAR ECONOMÍA</button>
+        </div>
+
+        <div class="config-section">
+            <h2>🔗 AFILIADOS & TIENDAS</h2>
+            <input type="text" id="af_amz" placeholder="Tag Amazon">
+            <input type="text" id="af_ml" placeholder="Tag M. Libre">
+            <input type="text" id="af_ali" placeholder="Tag Alibaba">
+            <input type="text" id="af_alix" placeholder="Tag AliExpress"> 
+            <button onclick="guardarAfiliados()" style="background: var(--oro);">ACTUALIZAR ENLACES</button>
+        </div>
+
+        <div class="config-section">
+            <h2>📊 MÉTRICAS EN TIEMPO REAL</h2>
+            <div id="stats">
+                <div class="stat-box"><span>Usuarios Únicos:</span> <span class="stat-val" id="v_users">0</span></div>
+                <div class="stat-box"><span>Visitas Totales:</span> <span class="stat-val" id="v_tot">0</span></div>
+                <div class="stat-box"><span>Clics Ruleta/Lotería:</span> <span class="stat-val" id="c_lot">0</span></div>
+                <div class="stat-box"><span>Clics Cámara IA:</span> <span class="stat-val" id="c_cam">0</span></div>
+                <div class="stat-box"><span>Clics Amazon:</span> <span class="stat-val" id="c_amz">0</span></div>
+                <div class="stat-box"><span>Clics AliExpress:</span> <span class="stat-val" id="c_alix">0</span></div>
+            </div>
+        </div>
+
+        <div class="config-section">
+            <h2>🚧 CONTROL DE SISTEMA</h2>
+            <button onclick="toggleMantenimiento(true)" style="background: #ff4444; color: white;">ACTIVAR MANTENIMIENTO</button>
+            <button onclick="toggleMantenimiento(false)" style="background: #44ff44; color: black; margin-top:10px;">SISTEMA ONLINE</button>
+        </div>
+    </div>
+
+    <script>
+        function entrar() {
+            if(document.getElementById('pass').value === "Compras19") {
+                document.getElementById('login').style.display = 'none';
+                document.getElementById('panel').style.display = 'block';
+                cargarDatos();
+            } else { alert("PIN INCORRECTO"); }
+        }
+
+        function guardar(clave, inputId) {
+            localStorage.setItem(clave, document.getElementById(inputId).value);
+            alert("Sincronizado");
+        }
+
+        function guardarPublicidad() {
+            const pubId = document.getElementById('ads_client').value;
+            localStorage.setItem('master_adsense', pubId);
+            localStorage.setItem('slot_top', document.getElementById('slot_top').value);
+            localStorage.setItem('slot_vip', document.getElementById('slot_vip').value);
+            if(pubId.includes("pub-")) {
+                document.getElementById('ads_txt_area').value = `google.com, ${pubId}, DIRECT, f08c47fec0942fa0`;
+            }
+            alert("Publicidad Sincronizada");
+        }
+
+        function descargarAdsTxt() {
+            const contenido = document.getElementById('ads_txt_area').value;
+            if(!contenido) return alert("Primero ingrese un pub-ID y sincronice.");
+            const blob = new Blob([contenido], { type: 'text/plain' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = "ads.txt";
+            link.click();
+        }
+
+        function guardarAfiliados() {
+            localStorage.setItem('master_amazon', document.getElementById('af_amz').value);
+            localStorage.setItem('master_mercadolibre', document.getElementById('af_ml').value);
+            localStorage.setItem('master_alibaba', document.getElementById('af_ali').value);
+            localStorage.setItem('master_aliexpress', document.getElementById('af_alix').value);
+            alert("Afiliados Actualizados");
+        }
+
+        function toggleMantenimiento(estado) {
+            localStorage.setItem('master_mantenimiento', estado);
+            alert("Modo Mantenimiento: " + (estado ? "ON" : "OFF"));
+        }
+
+        function cargarDatos() {
+            const pubId = localStorage.getItem('master_adsense') || "";
+            document.getElementById('ads_client').value = pubId;
+            document.getElementById('slot_top').value = localStorage.getItem('slot_top') || "";
+            document.getElementById('slot_vip').value = localStorage.getItem('slot_vip') || "";
+            document.getElementById('tasa_ves').value = localStorage.getItem('master_tasa') || "";
+            document.getElementById('af_amz').value = localStorage.getItem('master_amazon') || "";
+            document.getElementById('af_ml').value = localStorage.getItem('master_mercadolibre') || "";
+            document.getElementById('af_ali').value = localStorage.getItem('master_alibaba') || "";
+            document.getElementById('af_alix').value = localStorage.getItem('master_aliexpress') || "";
+            if(pubId) document.getElementById('ads_txt_area').value = `google.com, ${pubId}, DIRECT, f08c47fec0942fa0`;
+            document.getElementById('v_users').innerText = localStorage.getItem('v_usuarios_unicos') || "0";
+            document.getElementById('v_tot').innerText = localStorage.getItem('v_totales') || "0";
+            document.getElementById('c_lot').innerText = localStorage.getItem('clic_Loteria') || "0";
+            document.getElementById('c_cam').innerText = localStorage.getItem('clic_Camara') || "0";
+            document.getElementById('c_amz').innerText = localStorage.getItem('clic_Amazon') || "0";
+            document.getElementById('c_alix').innerText = localStorage.getItem('clic_AliExpress') || "0";
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
